@@ -461,7 +461,7 @@ function toolCardHTML(p, score){
           <div class="tool-card__vendor">${escapeHTML(p.vendor)} · ${escapeHTML(cat?.name||'')}</div>
         </div>
       </div>
-      <div style="text-align:right;font-family:var(--font-serif);font-size:1.15rem;color:var(--ink);font-weight:500" aria-label="Atlas Match">${score||'–'}</div>
+      <div style="text-align:right;font-family:var(--font-serif);font-size:1.15rem;color:var(--ink);font-weight:500" aria-label="Atlas Match">${score||'n/a'}</div>
     </div>
     <p class="tool-card__desc">${escapeHTML(p.summary)}</p>
     <div class="tool-card__badges">
@@ -613,7 +613,7 @@ function openProductModal(productId, fromId){
   $('#modalOverlay').removeAttribute('hidden');
   requestAnimationFrame(() => { $('#productModal').classList.add('is-open'); $('#modalOverlay').classList.add('is-open'); });
   document.body.style.overflow = 'hidden';
-  document.title = `${p.name} — Free Alternative Atlas`;
+  document.title = `${p.name}: Free Alternative Atlas`;
   history.pushState({productId}, '', `#product/${p.id}`);
   $$('[data-open]').forEach(b => b.addEventListener('click', () => openProductModal(b.dataset.open)));
   $('#modalSave').addEventListener('click', () => toggleCompare(p.id));
@@ -637,7 +637,7 @@ function closeModal(){
   $('#modalOverlay').classList.remove('is-open');
   document.body.style.overflow = '';
   setTimeout(() => { $('#productModal').setAttribute('hidden',''); $('#modalOverlay').setAttribute('hidden',''); }, 250);
-  document.title = 'Free Alternative Atlas — Find a better replacement. Keep what matters.';
+  document.title = 'Free Alternative Atlas: Find a better replacement. Keep what matters.';
   history.pushState({}, '', location.pathname + location.search);
 }
 
@@ -680,7 +680,7 @@ function renderCompareView(){
     <h3 style="margin-bottom:12px">Comparison summary</h3>
     <p class="muted">Printed for export. Highlighted cells show values that differ across the compared products.</p>
     <ul style="margin-top:10px">
-      ${items.map(p => `<li><strong>${escapeHTML(p.name)}</strong> — ${escapeHTML(priceLabel(p.pricingModel))} · ${escapeHTML(p.pricingModel==='free'?'Free':fmtPrice(p))} · ${p.openSource==='yes'?'Open source':'Proprietary'} · ${p.selfHosted==='yes'?'Self-host':'No self-host'}</li>`).join('')}
+      ${items.map(p => `<li><strong>${escapeHTML(p.name)}</strong>: ${escapeHTML(priceLabel(p.pricingModel))} · ${escapeHTML(p.pricingModel==='free'?'Free':fmtPrice(p))} · ${p.openSource==='yes'?'Open source':'Proprietary'} · ${p.selfHosted==='yes'?'Self-host':'No self-host'}</li>`).join('')}
     </ul>
   </div>`;
   $('#compareArea').innerHTML = html;
@@ -711,7 +711,7 @@ function renderSavings(){
   const fmt = n => (n<0?'-':'') + sym + Math.abs(Math.round(n)).toLocaleString('en-US');
   const note = monthlySavings === 0 ? 'No cost difference entered. Atlas does not impute prices for specific products.' :
     monthlySavings > 0 ? 'Estimated using ' + cfg.label + '. Compare the per-user cost above with the replacement cost.' :
-    'The replacement currently costs more per user than the current tool. The Atlas has not reduced your spend — it shows the tradeoffs honestly.';
+    'The replacement currently costs more per user than the current tool. The Atlas has not reduced your spend. It shows the tradeoffs honestly.';
   const box = $('#savingsSummary');
   box.textContent = '';
   const addItem = (num, label) => {
