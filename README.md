@@ -19,7 +19,7 @@ Find a better replacement. Keep what matters. A decision-support atlas for findi
 | Software categories | 16 |
 | Alternative relationships | 417 |
 | Open-source options | 145 |
-| Public sources | 148 |
+| Public sources | 217 |
 | Featured high-confidence paths | 30 |
 | Curated collections | 5 |
 
@@ -32,6 +32,7 @@ Find a better replacement. Keep what matters. A decision-support atlas for findi
 - **Subscription savings calculator**: monthly or annual spend, user count, replacement cost and six currencies (USD, EUR, GBP, JPY, CAD, AUD), with annual and three-year estimates.
 - **Saved collections and notes** in `localStorage` under key `faa:v1`; clear-storage control; dataset export as CSV or JSON; print view.
 - **Methodology**: public sources only, honest labels, evidence per claim, transparent scoring, no claim of being exhaustive, no accounts and no servers.
+- **Evidence maintenance**: every product cites at least one product-specific official source; product IDs follow `p-<slug>` with a localStorage alias map for older saved comparisons and notes; a monthly `Link check` workflow checks owned URLs, all 217 sources and product websites/docs.
 
 ## Repository layout
 
@@ -44,6 +45,7 @@ Find a better replacement. Keep what matters. A decision-support atlas for findi
 | `scripts/build.py` | Assembles `index.html` from `src/` |
 | `scripts/check.py` | Build comparison, HTML checks and runs `scripts/check_data.js` |
 | `scripts/check_data.js` | Node test for dataset counts and referential integrity |
+| `scripts/link_check.py` | Owned, source and product URL checker used by the monthly link-check workflow |
 
 ## Build and test
 
@@ -53,11 +55,11 @@ python scripts/check.py          # build + HTML checks + node scripts/check_data
 node --check src/app.js && node --check src/data.js
 ```
 
-GitHub Actions runs the syntax checks and `scripts/check.py` on every push and pull request.
+GitHub Actions runs the syntax checks and `scripts/check.py` on every push and pull request. A monthly `Link check` workflow runs `scripts/link_check.py`; hard 404/410/451 responses fail, while bot blocks, rate limits and timeouts are reported as blocked or unverified.
 
 ## Data and provenance
 
-- `SOURCES` lists 148 public sources (official pages, pricing pages, licence and documentation files) with title, URL, type and claim ids.
+- `SOURCES` lists 217 public sources (official pages, pricing pages, licence and documentation files) with title, URL, type and claim ids. On 30 December 2026, 72 products that previously cited only `libreoffice-site` received their own official product source, 92 non-LibreOffice alternatives were recitated from `libreoffice-site` to the destination product source, and 3 unused sources were removed. Eighty-three products and 92 alternatives were updated in that pass and carry `lastVerified` 2026-12-30; untouched records retain 2026-09-15 until their claims are rechecked.
 - `PRODUCTS` holds 204 entries with vendor, category, pricing model, price text/value, platforms, import/export formats, capabilities, limitations, privacy status, licence, lastVerified (YYYY-MM-DD), confidence and `sourceIds`.
 - `ALTERNATIVES` holds 417 relationships with overlap, bestFor, tradeoffs, migration notes, cost difference and `sourceIds`; `FEATURED_PATHS` holds 30 high-confidence paths.
 - Pricing and product details change; verify with the vendor before relying on them. Product names and trademarks belong to their owners.

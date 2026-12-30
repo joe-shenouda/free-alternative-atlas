@@ -20,6 +20,42 @@ const state = {
 
 /* === Local storage helpers === */
 const STORAGE_KEY = 'faa:v1';
+const LEGACY_PRODUCT_IDS = {
+  "p-animemode": "p-anime",
+  "p-authy-alt": "p-ente-auth",
+  "p-blender-eevee": "p-freecad",
+  "p-bookstack-text": "p-dokuwiki",
+  "p-davinci": "p-davinci-resolve",
+  "p-fcpx": "p-final-cut-pro",
+  "p-fl": "p-fl-studio",
+  "p-fossify": "p-fossify-calculator",
+  "p-freecad-text": "p-fritzing",
+  "p-freshdesk-alt": "p-osticket",
+  "p-gdrive": "p-google-drive",
+  "p-gworkspace": "p-google-workspace",
+  "p-iRedMail": "p-iredmail",
+  "p-invoiceninja": "p-invoice-ninja",
+  "p-jetbrains": "p-jetbrains-ides",
+  "p-joplin-server": "p-joplin-cloud",
+  "p-leeroy": "p-lemonldap",
+  "p-libre-cas": "p-librecad",
+  "p-lmstudio": "p-lm-studio",
+  "p-logic": "p-logic-pro",
+  "p-magic-wormhole": "p-wormhole",
+  "p-ms-office": "p-microsoft-office",
+  "p-obs": "p-obs-studio",
+  "p-onlyoffice-docs": "p-abiword",
+  "p-pdfarranger": "p-pdf-arranger",
+  "p-premiere": "p-premiere-pro",
+  "p-protonmail": "p-proton-mail",
+  "p-protonpass": "p-proton-pass",
+  "p-rocketchat": "p-rocket-chat",
+  "p-stability": "p-stable-diffusion",
+  "p-standardnotes": "p-standard-notes",
+  "p-stirling": "p-stirling-pdf",
+  "p-sublime": "p-sublime-text"
+};
+function migrateProductId(id){ return LEGACY_PRODUCT_IDS[id] || id; }
 function loadStorage(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -891,8 +927,9 @@ function renderAll(){
 function init(){
   const stored = loadStorage();
   if(stored){
-    state.compare = stored.compare || [];
-    state.note = stored.note || {};
+    state.compare = (stored.compare || []).map(migrateProductId).filter(id => productById(id));
+    state.note = {};
+    Object.entries(stored.note || {}).forEach(([id, text]) => { state.note[migrateProductId(id)] = text; });
     state.prefs = stored.prefs || state.prefs;
   }
   bindEvents();
