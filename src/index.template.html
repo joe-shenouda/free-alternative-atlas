@@ -50,8 +50,9 @@ gtag('config', 'G-DYDFW7EL6L');
     </a>
     <nav class="nav" id="primaryNav" aria-label="Primary">
       <a href="#explore" class="is-active">Explore</a>
+      <a href="#collections-curated">Collections</a>
+      <a href="#guides">Guides</a>
       <a href="#compare">Compare</a>
-      <a href="#collections">Collections</a>
       <a href="#savings">Savings</a>
       <a href="#methodology">Methodology</a>
       <a class="nav__utility" href="https://github.com/joe-shenouda/free-alternative-atlas" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -141,6 +142,32 @@ gtag('config', 'G-DYDFW7EL6L');
         </div>
       </div>
       <div class="list-grid" id="bestLists"></div>
+    </div>
+  </section>
+
+  <section class="section section--paper" id="collections-curated" aria-labelledby="curatedTitle">
+    <div class="container">
+      <div class="section__head">
+        <div>
+          <span class="kicker">Curated starter sets</span>
+          <h2 id="curatedTitle">Collections for a complete switch</h2>
+          <p>Ten starter collections built from verified products. Open any product for its sources, tradeoffs and migration notes.</p>
+        </div>
+      </div>
+      <div class="curated-grid" id="curatedCollections"></div>
+    </div>
+  </section>
+
+  <section class="section" id="guides" aria-labelledby="guidesTitle">
+    <div class="container">
+      <div class="section__head">
+        <div>
+          <span class="kicker">Buying guides</span>
+          <h2 id="guidesTitle">Sourced migration guides</h2>
+          <p>Five guides built only from the curated alternatives, migration notes and official sources in the dataset.</p>
+        </div>
+      </div>
+      <div class="guide-list" id="buyingGuides"></div>
     </div>
   </section>
 
@@ -302,7 +329,7 @@ gtag('config', 'G-DYDFW7EL6L');
         <div class="method-card">
           <div class="method-card__num">04</div>
           <h3>Evidence per claim</h3>
-          <p>Each product record includes a last-verified date and a list of public sources. Every product cites at least one product-specific official source; pricing, license, offline support, and import claims are tied to documentation where possible.</p>
+          <p>Each product record includes a lastVerified date, a separate linksChecked date and a linkStatus, plus a list of public sources. Every product cites at least one product-specific official source; pricing, license, offline support, and import claims are tied to documentation where possible. Link checks never bump claim verification dates.</p>
         </div>
         <div class="method-card">
           <div class="method-card__num">05</div>
@@ -318,6 +345,8 @@ gtag('config', 'G-DYDFW7EL6L');
       <hr class="divider-soft">
       <h3 style="margin-bottom:14px">Scoring weights</h3>
       <p class="muted" style="max-width:780px">Atlas Match is the weighted sum of feature overlap (30%), platform compatibility (15%), pricing fit (15%), open-source preference (10%), offline preference (5%), privacy / self-hosting preference (10%), import compatibility (5%), and migration difficulty (5%, lower is better). The confidence score reflects how many of those signals are backed by verifiable public sources: a product with thin evidence cannot have a high confidence score.</p>
+      <h3 style="margin:24px 0 14px">Verification batches &amp; link checks</h3>
+      <div id="verificationSummary" class="verification-summary"></div>
     </div>
   </section>
 </main>

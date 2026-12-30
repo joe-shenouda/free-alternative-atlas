@@ -425,3 +425,39 @@
   .header-links a span{display:none}
   .nav.is-open a.nav__utility{display:block}
 }
+
+/* Curated collections, sourced buying guides and verification batches */
+.curated-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.curated-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.curated-card h3{font-size:1.15rem;font-family:var(--font-sans);font-weight:600;letter-spacing:0}
+.curated-card p{font-size:.9rem;color:var(--muted);margin:0}
+.curated-card__count{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.curated-card__products{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.curated-chip{font-size:.82rem;background:var(--paper-soft);border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--ink-soft);cursor:pointer}
+.curated-chip:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+.guide-list{display:flex;flex-direction:column;gap:14px}
+.guide-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden}
+.guide-card summary{cursor:pointer;list-style:none;padding:20px 22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.guide-card summary::-webkit-details-marker{display:none}
+.guide-card summary:hover{background:var(--paper-soft)}
+.guide-card__title{font-family:var(--font-serif);font-size:1.2rem;color:var(--ink);font-weight:500;display:block}
+.guide-card__audience{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-top:5px;display:block;font-weight:600}
+.guide-card__summary{font-size:.9rem;color:var(--muted);max-width:680px;margin:7px 0 0}
+.guide-card__toggle{font-size:.8rem;color:var(--accent);white-space:nowrap;font-weight:600}
+.guide-body{padding:0 22px 22px;border-top:1px solid var(--line-soft)}
+.guide-steps{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.guide-step{border-left:2px solid var(--accent-soft);padding-left:14px}
+.guide-step h4{font-size:.98rem;font-family:var(--font-sans);font-weight:600;margin-bottom:4px}
+.guide-step p{font-size:.88rem;color:var(--ink-soft);margin:0 0 6px}
+.guide-step__links{display:flex;flex-wrap:wrap;gap:6px}
+.guide-link{font-size:.76rem;border:1px solid var(--line);background:var(--paper-soft);border-radius:999px;padding:4px 10px;color:var(--accent-deep);cursor:pointer}
+.guide-link:hover{border-color:var(--accent);background:var(--accent-soft)}
+.guide-sources{font-size:.82rem;color:var(--muted);margin-top:10px}
+.guide-sources a{margin-right:10px;white-space:nowrap}
+.verification-summary{display:flex;flex-direction:column;gap:12px;max-width:900px}
+.verification-batch{border:1px solid var(--line);background:#fff;border-radius:8px;padding:16px 18px}
+.verification-batch h4{font-family:var(--font-sans);font-size:.95rem;font-weight:600;margin-bottom:5px}
+.verification-batch p{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+.verification-meta{display:flex;flex-wrap:wrap;gap:8px}
+.verification-meta span{font-size:.72rem;border-radius:999px;padding:4px 9px;background:var(--paper-soft);border:1px solid var(--line);color:var(--ink-soft)}
+@media (max-width:760px){.curated-grid{grid-template-columns:1fr}.guide-card summary{padding:16px}.guide-body{padding:0 16px 16px}}

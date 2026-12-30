@@ -30,12 +30,17 @@ def main():
         "decision-support atlas",
         'id="heroSearch"', 'id="heroSearchForm"', 'id="explore"', 'id="toolGrid"', 'id="categoryGrid"',
         'id="featuredPaths"', 'id="compareTray"', 'id="savingsForm"', 'id="savingsSummary"', 'id="productModal"',
+        'id="collections-curated"', 'id="curatedCollections"', 'id="guides"', 'id="buyingGuides"', 'id="verificationSummary"',
+        "Sourced migration guides", "Incoming switches", "linksChecked", "VERIFICATION",
         "G-DYDFW7EL6L", "Also published on shenouda.nl", "All 213 projects",
     ]:
         check(needle in index, "index.html contains " + needle)
     check("@@STYLES@@" not in index and "@@SCRIPT@@" not in index, "no template placeholders left")
     ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', index, re.S)
     check(bool(ld) and "Free Alternative Atlas" in ld.group(1), "JSON-LD block present")
+    check("\u2014" not in index and "\u2013" not in index, "no em/en dash characters in index.html")
+    for required in ["docs/VERIFICATION-2026-12-30.md", "docs/REFRESH-CHECKLIST.md"]:
+        check((ROOT / required).exists(), required + " exists")
 
     node = os.environ.get("NODE_BIN") or shutil.which("node")
     check(bool(node), "node executable available for data checks")
