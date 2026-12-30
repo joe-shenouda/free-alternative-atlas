@@ -4616,25 +4616,50 @@ function renderCompareView(){
 function renderSavings(){
   const m = +$('#curMonthly').value || 0;
   const a = +$('#curAnnual').value || 0;
-  const u = +$('#numUsers').value || 1;
+  const uRaw = +$('#numUsers').value;
+  const u = Number.isFinite(uRaw) && uRaw > 0 ? Math.floor(uRaw) : 1;
   const alt = +$('#altCost').value || 0;
-  const cur = $('#currency').value;
-  const sym = ({USD:'$',GBP:'£',EUR:'€',JPY:'¥',CAD:'C$',AUD:'A$'})[cur] || cur + ' ';
+  const curRaw = $('#currency').value;
+  const CURRENCIES = {
+    USD: {sym: '$', label: 'US dollars'},
+    EUR: {sym: '€', label: 'Euros'},
+    GBP: {sym: '£', label: 'British pounds'},
+    JPY: {sym: '¥', label: 'Japanese yen'},
+    CAD: {sym: 'C$', label: 'Canadian dollars'},
+    AUD: {sym: 'A$', label: 'Australian dollars'}
+  };
+  const cfg = Object.prototype.hasOwnProperty.call(CURRENCIES, curRaw) ? CURRENCIES[curRaw] : CURRENCIES.USD;
+  const sym = cfg.sym;
   const monthly = a > 0 ? a/12 : m;
   const monthlySavings = (monthly - alt) * u;
   const annualSavings = monthlySavings * 12;
   const threeYearSavings = annualSavings * 3;
-  const fmt = n => (n<0?'-':'') + sym + Math.abs(Math.round(n)).toLocaleString();
-  const currencyLabel = ({USD:'US dollars',GBP:'British pounds',EUR:'Euros',AUD:'Australian dollars',CAD:'Canadian dollars',JPY:'Japanese yen'})[cur] || cur;
+  const fmt = n => (n<0?'-':'') + sym + Math.abs(Math.round(n)).toLocaleString('en-US');
   const note = monthlySavings === 0 ? 'No cost difference entered. Atlas does not impute prices for specific products.' :
-    monthlySavings > 0 ? `Estimated using ${currencyLabel}. Compare the per-user cost above with the replacement cost.` :
+    monthlySavings > 0 ? 'Estimated using ' + cfg.label + '. Compare the per-user cost above with the replacement cost.' :
     'The replacement currently costs more per user than the current tool. The Atlas has not reduced your spend — it shows the tradeoffs honestly.';
-  $('#savingsSummary').innerHTML = `
-    <div class="calc-summary__item"><div class="calc-summary__num">${fmt(monthlySavings)}</div><div class="calc-summary__label">Monthly difference (per ${u} user${u>1?'s':''})</div></div>
-    <div class="calc-summary__item"><div class="calc-summary__num">${fmt(annualSavings)}</div><div class="calc-summary__label">Annual difference</div></div>
-    <div class="calc-summary__item"><div class="calc-summary__num">${fmt(threeYearSavings)}</div><div class="calc-summary__label">Three-year estimate</div></div>
-    <div class="calc-summary__item"><div class="calc-summary__num">${fmt(alt)}</div><div class="calc-summary__label">Replacement cost per user per month</div></div>
-    <p class="calc-note">${escapeHTML(note)}</p>`;
+  const box = $('#savingsSummary');
+  box.textContent = '';
+  const addItem = (num, label) => {
+    const item = document.createElement('div');
+    item.className = 'calc-summary__item';
+    const n = document.createElement('div');
+    n.className = 'calc-summary__num';
+    n.textContent = num;
+    const l = document.createElement('div');
+    l.className = 'calc-summary__label';
+    l.textContent = label;
+    item.append(n, l);
+    box.append(item);
+  };
+  addItem(fmt(monthlySavings), 'Monthly difference (per ' + u + ' user' + (u > 1 ? 's' : '') + ')');
+  addItem(fmt(annualSavings), 'Annual difference');
+  addItem(fmt(threeYearSavings), 'Three-year estimate');
+  addItem(fmt(alt), 'Replacement cost per user per month');
+  const p = document.createElement('p');
+  p.className = 'calc-note';
+  p.textContent = note;
+  box.append(p);
 }
 
 /* === Saved collections === */
