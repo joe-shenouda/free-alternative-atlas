@@ -1,6 +1,6 @@
 # Free Alternative Atlas
 
-Find a better replacement. Keep what matters. A decision-support atlas for finding free, open-source, offline and lower-cost alternatives to familiar software and online services — with evidence, trade-offs and migration notes.
+Find a better replacement. Keep what matters. A decision-support atlas for finding free, open-source, offline and lower-cost alternatives to familiar software and online services, with evidence, trade-offs and migration notes.
 
 **Project page:** [www.shenouda.nl/free-alternative-atlas](https://www.shenouda.nl/free-alternative-atlas/)  
 **Live demo:** [www.shenouda.nl/atlas](https://www.shenouda.nl/atlas/)
