@@ -26,7 +26,7 @@ def main():
     check(index.count("<h1") == 1, "index.html has exactly one <h1>")
     for needle in [
         '<link rel="canonical" href="https://www.shenouda.nl/atlas/">',
-        "Free Alternative Atlas — find a better replacement",
+        "Free Alternative Atlas: find a better replacement",
         "decision-support atlas",
         'id="heroSearch"', 'id="heroSearchForm"', 'id="explore"', 'id="toolGrid"', 'id="categoryGrid"',
         'id="featuredPaths"', 'id="compareTray"', 'id="savingsForm"', 'id="savingsSummary"', 'id="productModal"',
