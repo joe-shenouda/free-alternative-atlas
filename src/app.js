@@ -14,6 +14,8 @@ const state = {
   },
   sort: 'match',
   compare: [],
+  unresolved: [],
+  savedCollections: [],
   note: {},
   prefs: { openSource:false, offline:false, privacy:'self_host', category:null }
 };
@@ -55,7 +57,14 @@ const LEGACY_PRODUCT_IDS = {
   "p-stirling": "p-stirling-pdf",
   "p-sublime": "p-sublime-text"
 };
-function migrateProductId(id){ return LEGACY_PRODUCT_IDS[id] || id; }
+function migrateProductId(id){
+  if(typeof id !== 'string') return String(id || '');
+  if(productById(id)) return id;
+  if(LEGACY_PRODUCT_IDS[id]) return LEGACY_PRODUCT_IDS[id];
+  const lower = id.toLowerCase();
+  const key = Object.keys(LEGACY_PRODUCT_IDS).find(k => k.toLowerCase() === lower);
+  return key ? LEGACY_PRODUCT_IDS[key] : id;
+}
 function loadStorage(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -65,14 +74,14 @@ function loadStorage(){
 }
 function saveStorage(){
   try{
-    const payload = {compare:state.compare, note:state.note, prefs:state.prefs, ts:Date.now()};
+    const payload = {compare:state.compare, note:state.note, prefs:state.prefs, unresolved:state.unresolved, collections:state.savedCollections, ts:Date.now()};
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   }catch(e){ console.warn('Storage save failed', e); }
 }
 function clearStorage(){
   try{
     localStorage.removeItem(STORAGE_KEY);
-    state.compare = []; state.note = {}; state.prefs = { openSource:false, offline:false, privacy:'self_host', category:null };
+    state.compare = []; state.unresolved = []; state.savedCollections = []; state.note = {}; state.prefs = { openSource:false, offline:false, privacy:'self_host', category:null };
     announce('Local data cleared');
     renderAll();
   }catch(e){ console.warn('Storage clear failed', e); }
@@ -249,7 +258,9 @@ function renderHeroStats(){
   `;
   $('#heroStats').innerHTML = html;
   const ts = new Date().toISOString().slice(0,10);
-  $('#lastDatasetUpdate').textContent = ts;
+  const snapshot = (typeof VERIFICATION !== 'undefined' && VERIFICATION && VERIFICATION.snapshotDate) ? VERIFICATION.snapshotDate : ts;
+  $('#lastDatasetUpdate').textContent = snapshot;
+  $('#lastDatasetUpdate').setAttribute('datetime', snapshot);
 }
 
 function renderCategoryGrid(){
@@ -557,7 +568,9 @@ function openProductModal(productId, fromId){
     const m = atlasMatchScore(to, ctx);
     return {alt:a, to, match: m.score, conf: m.confidencePct, reasons: m.reasons};
   }).sort((a,b)=>b.match - a.match).slice(0,8);
-  const reverseAlts = altsToId(p.id).slice(0,4).map(a => ({a, from: productById(a.from)})).filter(x => x.from);
+  const incomingAlts = altsToId(p.id).filter(a => a.from !== p.id).map(a => ({a, from: productById(a.from)})).filter(x => x.from);
+  const verificationBatch = (typeof VERIFICATION !== 'undefined' && VERIFICATION && VERIFICATION.batches) ? VERIFICATION.batches.find(b => (b.productIds || []).includes(p.id)) : null;
+  const linkStatusText = p.linkStatus === 'ok' ? 'OK' : (p.linkStatus === 'blocked' ? 'blocked on at least one link' : 'unverified on at least one link');
   const html = `
     <h2 class="modal__title" id="modalTitle">${escapeHTML(p.name)}</h2>
     <div class="modal__vendor">${escapeHTML(p.vendor)} · ${escapeHTML(cat?.name||'')}</div>
@@ -627,13 +640,32 @@ function openProductModal(productId, fromId){
           </div>`).join('')}
       </div>
     </div>
-    ${reverseAlts.length ? `<div class="modal__section">
-      <h3>People also look up this as an alternative to</h3>
-      <div class="pill-row">${reverseAlts.map(({a, from}) => `<button class="badge badge--self" data-open="${from.id}" style="cursor:pointer">${escapeHTML(from.name)}</button>`).join('')}</div>
+    ${incomingAlts.length ? `<div class="modal__section">
+      <h3>Incoming switches: replacing another tool with ${escapeHTML(p.name)}</h3>
+      <p class="muted" style="font-size:.85rem;margin-bottom:10px">Existing curated alternatives that point to this product, with their recorded migration notes and tradeoffs.</p>
+      <div class="alt-list">
+        ${incomingAlts.slice(0,8).map(({a, from}) => `
+          <div class="alt-card">
+            <div class="alt-card__head">
+              <div>
+                <div class="alt-card__title">From ${escapeHTML(from.name)}</div>
+                <div class="alt-card__hint">${escapeHTML(categoryById(from.category)?.name||'')}</div>
+              </div>
+              <button class="btn btn--text" data-open="${from.id}">Open source profile</button>
+            </div>
+            <p class="alt-card__desc">${escapeHTML(a.overlap||'')}</p>
+            <div class="alt-card__meta">
+              <span><strong>Best for:</strong> ${escapeHTML(a.bestFor||'')}</span>
+              <span><strong>Tradeoff:</strong> ${escapeHTML(a.tradeoffs||'')}</span>
+              <span><strong>Migration:</strong> ${escapeHTML(a.migration || 'No specific migration note recorded; verify with the official source.')}</span>
+              ${a.costDifference ? `<span><strong>Cost:</strong> ${escapeHTML(a.costDifference)}</span>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
     </div>` : ''}
     <div class="modal__section">
       <h3>Evidence &amp; sources</h3>
-      <p class="muted" style="font-size:.85rem">Last verified ${escapeHTML(p.lastVerified||'unknown')}. Public sources only.</p>
+      <p class="muted" style="font-size:.85rem">Last verified ${escapeHTML(p.lastVerified||'unknown')} (claim check). Links checked ${escapeHTML(p.linksChecked||'unknown')} with status ${escapeHTML(linkStatusText)}. Verification batch ${escapeHTML(verificationBatch ? verificationBatch.id : 'not listed')}. Public sources only.</p>
       <ul class="source-list">
         ${sources.map(s => `<li><a href="${escapeHTML(s.url)}" target="_blank" rel="noopener">${escapeHTML(s.title)}</a><small>${escapeHTML(s.publisher)} · ${escapeHTML(s.type)}</small></li>`).join('') || '<li class="muted">No sources recorded.</li>'}
       </ul>
@@ -776,16 +808,21 @@ function renderSavings(){
 function renderSaved(){
   const savedP = $('#savedProducts');
   const savedN = $('#savedNotes');
-  if(state.compare.length === 0){
-    savedP.innerHTML = '';
-  } else {
-    savedP.innerHTML = state.compare.map(id => {
-      const p = productById(id);
-      if(!p) return '';
-      return `<li class="saved-item"><span class="saved-item__name">${escapeHTML(p.name)}</span><span class="saved-item__note">${escapeHTML(categoryById(p.category)?.name||'')}</span><button class="saved-item__remove" data-remove="${id}" aria-label="Remove">×</button></li>`;
-    }).join('');
-    $$('#savedProducts [data-remove]').forEach(b => b.addEventListener('click', () => toggleCompare(b.dataset.remove)));
+  const savedHtml = [];
+  state.compare.forEach(id => {
+    const p = productById(id);
+    if(!p) return;
+    savedHtml.push(`<li class="saved-item"><span class="saved-item__name">${escapeHTML(p.name)}</span><span class="saved-item__note">${escapeHTML(categoryById(p.category)?.name||'')}</span><button class="saved-item__remove" data-remove="${id}" aria-label="Remove">×</button></li>`);
+  });
+  (state.unresolved || []).forEach((item, idx) => {
+    savedHtml.push(`<li class="saved-item"><span class="saved-item__name">${escapeHTML(item.migrated || item.original)}</span><span class="saved-item__note">Old saved ID preserved, not in current dataset: ${escapeHTML(item.original)}</span><button class="saved-item__remove" data-remove-unresolved="${idx}" aria-label="Remove unresolved ID">×</button></li>`);
+  });
+  if((state.savedCollections || []).length){
+    savedHtml.push(`<li class="saved-item"><span class="saved-item__name">Saved collections bundle</span><span class="saved-item__note">${state.savedCollections.length} collection item(s) preserved from earlier local data</span></li>`);
   }
+  savedP.innerHTML = savedHtml.join('');
+  $$('#savedProducts [data-remove]').forEach(b => b.addEventListener('click', () => toggleCompare(b.dataset.remove)));
+  $$('#savedProducts [data-remove-unresolved]').forEach(b => b.addEventListener('click', () => { state.unresolved.splice(Number(b.dataset.removeUnresolved), 1); saveStorage(); renderSaved(); announce('Unresolved saved ID removed'); }));
   const noteEntries = Object.entries(state.note);
   if(noteEntries.length === 0){
     savedN.innerHTML = '';
@@ -802,7 +839,7 @@ function renderSaved(){
 
 /* === Export === */
 function exportJSON(){
-  const data = {meta: {ts: new Date().toISOString(), compare: state.compare, note: state.note, prefs: state.prefs}, products: PRODUCTS, alternatives: ALTERNATIVES, sources: SOURCES};
+  const data = {meta: {ts: new Date().toISOString(), snapshot: (typeof VERIFICATION !== 'undefined' && VERIFICATION) ? VERIFICATION.snapshotDate : null, compare: state.compare, unresolved: state.unresolved, collections: state.savedCollections, note: state.note, prefs: state.prefs}, products: PRODUCTS, alternatives: ALTERNATIVES, sources: SOURCES, verification: (typeof VERIFICATION !== 'undefined') ? VERIFICATION : null};
   downloadBlob(JSON.stringify(data, null, 2), 'application/json', 'free-alternative-atlas.json');
   announce('Exported JSON');
 }
@@ -893,11 +930,11 @@ function bindEvents(){
 function handleHash(){
   const h = location.hash.replace(/^#/, '');
   if(h.startsWith('product/')){
-    const id = h.split('/')[1];
+    const id = migrateProductId(h.split('/')[1]);
     if(productById(id)) openProductModal(id);
   }
   if(h.startsWith('compare/')){
-    const ids = h.replace('compare/','').split(',').filter(Boolean);
+    const ids = h.replace('compare/','').split(',').filter(Boolean).map(migrateProductId);
     state.compare = ids.filter(productById).slice(0,4);
     saveStorage();
     renderCompareTray();
@@ -911,11 +948,57 @@ function handleHash(){
   }
 }
 
+function renderCuratedCollections(){
+  const box = $('#curatedCollections');
+  if(!box) return;
+  box.innerHTML = COLLECTIONS.map(c => {
+    const products = c.productIds.map(productById).filter(Boolean);
+    return `<article class="curated-card" data-collection="${escapeHTML(c.id)}"><div class="curated-card__count">${products.length} products</div><h3>${escapeHTML(c.name)}</h3><p>${escapeHTML(c.description)}</p><div class="curated-card__products">${products.map(p => `<button type="button" class="curated-chip" data-open="${escapeHTML(p.id)}">${escapeHTML(p.name)}</button>`).join('')}</div></article>`;
+  }).join('');
+  $$('#curatedCollections [data-open]').forEach(b => b.addEventListener('click', () => openProductModal(b.dataset.open)));
+}
+
+function renderBuyingGuides(){
+  const box = $('#buyingGuides');
+  if(!box) return;
+  box.innerHTML = GUIDES.map((g, idx) => {
+    const steps = g.steps.map(s => {
+      const links = [];
+      s.alternativeIds.forEach(id => {
+        const a = ALTERNATIVES.find(x => x.id === id);
+        const to = a && productById(a.to);
+        if(to) links.push(`<button type="button" class="guide-link" data-open="${escapeHTML(to.id)}">Open ${escapeHTML(to.name)}</button>`);
+      });
+      s.productIds.slice(0,4).forEach(id => {
+        const p = productById(id);
+        if(p) links.push(`<button type="button" class="guide-link" data-open="${escapeHTML(p.id)}">${escapeHTML(p.name)} profile</button>`);
+      });
+      return `<div class="guide-step"><h4>${escapeHTML(s.title)}</h4><p>${escapeHTML(s.text)}</p><div class="guide-step__links">${links.join('')}</div></div>`;
+    }).join('');
+    const sources = g.sourceIds.map(sourceById).filter(Boolean).map(s => `<a href="${escapeHTML(s.url)}" target="_blank" rel="noopener">${escapeHTML(s.title)}</a>`).join('');
+    return `<details class="guide-card"${idx === 0 ? ' open' : ''}><summary><div><span class="guide-card__title">${escapeHTML(g.title)}</span><span class="guide-card__audience">${escapeHTML(g.audience)}</span><p class="guide-card__summary">${escapeHTML(g.summary)}</p></div><span class="guide-card__toggle">Steps &amp; sources</span></summary><div class="guide-body"><div class="guide-steps">${steps}</div><div class="guide-sources"><strong>Sources:</strong> ${sources}</div></div></details>`;
+  }).join('');
+  $$('#buyingGuides [data-open]').forEach(b => b.addEventListener('click', () => openProductModal(b.dataset.open)));
+}
+
+function renderVerificationSummary(){
+  const box = $('#verificationSummary');
+  if(!box || typeof VERIFICATION === 'undefined') return;
+  const lc = VERIFICATION.linkCheck || {};
+  const byKind = lc.byKind || {};
+  const header = `<div class="verification-batch"><h4>Snapshot ${escapeHTML(VERIFICATION.snapshotDate || '')}</h4><p>Link check on ${escapeHTML(lc.checked || '')}: ${lc.totalUrls || 0} URLs checked, ${lc.ok || 0} OK, ${lc.blocked || 0} blocked, ${lc.unverified || 0} unverified, ${lc.dead || 0} dead. linksChecked and linkStatus are stored separately from lastVerified.</p><div class="verification-meta"><span>Owned: ${byKind.owned?.ok || 0} OK</span><span>Sources: ${byKind.sources?.ok || 0} OK, ${byKind.sources?.blocked || 0} blocked, ${byKind.sources?.unverified || 0} unverified</span><span>Product URLs: ${byKind.productUrls?.ok || 0} OK, ${byKind.productUrls?.blocked || 0} blocked, ${byKind.productUrls?.unverified || 0} unverified</span></div></div>`;
+  const batches = (VERIFICATION.batches || []).map(b => `<div class="verification-batch"><h4>${escapeHTML(b.label)} (${escapeHTML(b.date)})</h4><p>${escapeHTML(b.scope)}</p><p>${escapeHTML(b.notes || '')}</p><div class="verification-meta"><span>Batch ${escapeHTML(b.id)}</span><span>${(b.productIds || []).length} products</span><span>${(b.alternativeIds || []).length} alternatives</span><span>lastVerified ${escapeHTML(b.lastVerified)}</span><span>linksChecked ${escapeHTML(b.linksChecked)}</span></div></div>`).join('');
+  box.innerHTML = header + batches;
+}
+
 function renderAll(){
   renderHeroStats();
   renderCategoryGrid();
   renderFeaturedPaths();
   renderBestLists();
+  renderCuratedCollections();
+  renderBuyingGuides();
+  renderVerificationSummary();
   renderFilters();
   renderExplorer();
   renderCompareTray();
@@ -927,10 +1010,26 @@ function renderAll(){
 function init(){
   const stored = loadStorage();
   if(stored){
-    state.compare = (stored.compare || []).map(migrateProductId).filter(id => productById(id));
+    const migratedCompare = [];
+    const unresolved = [];
+    (stored.compare || []).forEach(raw => {
+      const id = migrateProductId(raw);
+      if(productById(id)){ if(!migratedCompare.includes(id)) migratedCompare.push(id); }
+      else if(!unresolved.some(x => x.original === raw)) unresolved.push({original: raw, migrated: id});
+    });
+    (stored.unresolved || []).forEach(item => { if(item && item.original && !unresolved.some(x => x.original === item.original)) unresolved.push(item); });
+    state.compare = migratedCompare;
+    state.unresolved = unresolved;
     state.note = {};
-    Object.entries(stored.note || {}).forEach(([id, text]) => { state.note[migrateProductId(id)] = text; });
+    Object.entries(stored.note || {}).forEach(([raw, text]) => { state.note[migrateProductId(raw)] = text; });
     state.prefs = stored.prefs || state.prefs;
+    state.savedCollections = Array.isArray(stored.collections) ? stored.collections : (Array.isArray(stored.savedCollections) ? stored.savedCollections : []);
+    const oldCompare = stored.compare || [];
+    const oldNoteKeys = Object.entries(stored.note || {}).map(([raw]) => migrateProductId(raw));
+    const changed = JSON.stringify(oldCompare) !== JSON.stringify(state.compare) ||
+      JSON.stringify(oldNoteKeys) !== JSON.stringify(Object.keys(state.note)) ||
+      JSON.stringify(stored.unresolved || []) !== JSON.stringify(state.unresolved);
+    if(changed) saveStorage();
   }
   bindEvents();
   renderAll();
